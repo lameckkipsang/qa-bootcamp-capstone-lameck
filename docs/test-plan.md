@@ -121,7 +121,7 @@ I will use Playwright with TypeScript on Chromium in one desktop browser. The AP
 
 ## Release criteria
 
-I would say ship when the scenarios covering my top risks (S01 through S06, S08, S10 through S14, including UI and API agreement) all pass, no input I tried shows a server error and the UI and the API agree for the same input.
+I would say ship when the scenarios covering my top risks (S01 through S06, S08 through S14, including UI and API agreement) all pass, no input I tried shows a server error and the UI and the API agree for the same input. S09 must be confirmed with the product owner before it can count as a pass.
 
 I would say ship with known risks when only medium or low impact scenarios fail. That covers things like a slow response or a missing result count or a confusing message for an inverted price range. I would list each one as a known risk with its evidence.
 
@@ -130,9 +130,18 @@ I would say hold if any one of these happens:
 - A filter or a combination of filters drops one of its conditions
 - Sorting only reorders the current page
 - Search misses a product whose name contains the search text
-- A price range leaves out a product priced exactly at a limit after the product owner confirms the limits are included
+- A price range leaves out a product priced exactly at a limit
 - The UI and the API show different products for the same input
 - Any input I tried shows a server error
 - A product owner answer contradicts an assumption behind a high impact risk
 
 Every recommendation depends on the live site matching release 2.4. If I cannot confirm that I will give a conditional recommendation and say so clearly.
+
+## Manual Run Results
+
+Screenshots and terminal captures for these runs are kept in Notion. The Evidence column names what was checked.
+
+| ID | Scenario | Status | Observation | Evidence |
+| --- | --- | --- | --- | --- |
+| S10 | Sort by price in both directions | Partial pass (page 1 only; last page and later pages not checked) | I ran it by hand via browser and curl: both `sort=price,asc` and `sort=price,desc` returned HTTP 200 (384 ms on desc in DevTools Network). Ascending started with Washers (`3.55`), Flat-Head Wood Screws (`3.95`) and M4 Nuts (`4.65`). Descending started with Workbench with Drawers (`178.20`), Wooden Workbench (`172.52`) and Cordless Drill 20V (`125.23`). Only page 1 was checked, so the expected result across all results is not yet confirmed. | Browser and terminal captures of `https://api.practicesoftwaretesting.com/products?sort=price,asc` and `https://api.practicesoftwaretesting.com/products?sort=price,desc` (stored in Notion) |
+| S27 | Sorting works on search results in the UI | Partial pass (price sort only; name A to Z not checked) | I ran it by hand in the browser on `https://practicesoftwaretesting.com`. Searching `"hammer"` showed `"7 products found for 'hammer'"`, which includes Sledgehammer. An earlier check of `"hammer"` showed 6 products, so the catalogue has probably changed, but I have not confirmed that. Selecting `Price (High - Low)` reordered the visible cards to `$20.14` (Claw Hammer with Fiberglass Handle), `$18.63` (Court Hammer) and `$17.75` (Sledgehammer). Separate 401 console errors on initial load are tracked under S20. | Browser captures of the `"hammer"` search and the `Price (High - Low)` sort on `https://practicesoftwaretesting.com` (stored in Notion) |
