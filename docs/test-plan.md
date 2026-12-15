@@ -43,7 +43,7 @@ These are my working assumptions and their current status after checking the pro
 | 6 Price limits | Both ends of a price range are included, so a product priced at the lowest or highest limit matches. | Product owner's answers |
 | 7 Inverted range | The page never shows a server error. It shows either no products or a clear message. | Working assumption |
 | 8 Slider range | The slider covers every price a shopper could see in the catalogue. | Working assumption |
-| 9 Combining filters | Search, category and price all apply together so that every result matches all of them. | Product owner's answers |
+| 9 Combining filters | Search, category and price all apply together in the combined filter flow, while UI card checks verify search and price directly and confirm the filtered product stays visible because cards do not display a category label | Product owner's answers |
 | 10 Extra controls | Brand, eco friendly and CO2 rating are not part of this release and only get a light check. | Working assumption |
 | 11 Default order | The order before any sort is not defined, so I will only check that it stays the same when the page loads again. | Working assumption |
 | 12 Sort and paging | The chosen sort stays in place when the shopper changes page or adds a filter. | Working assumption |
@@ -83,7 +83,7 @@ Every expected result comes from the brief, the API documentation, the product o
 
 | ID | Scenario | Steps | Expected result | Source | UI or API | Automate |
 | --- | --- | --- | --- | --- | --- | --- |
-| S14 | Search with category and price range in the UI | Search for a term then add a category and a price range in the filters panel | Every product shown matches the search, the category and the range | Product owner's answers and the brief | UI | Yes (1st) |
+| S14 | Search with category and price range in the UI | Search for a term then add a category and a price range in the filters panel | Every product card shown matches the search term and price range (inclusive bounds and combined filter rules). Limitation: catalogue cards show name and price without a category label, so the UI test checks the target product remains visible with the category filter applied rather than reading a category label off each card | Product owner's answers and the brief | UI | Yes (1st) |
 | S01 | Search by exact product name | Take a product name from the product list then search for that exact name | The results include that product and every name returned contains the search text | API documentation and product owner's answers | API | Yes (2nd) |
 | S05 | Price range includes the boundary prices | Take a product price from the API then filter with the lowest value equal to that price then with the highest value equal to that price | The product shows up in both results | Product owner's answers and API documentation | API | Yes (3rd) |
 | S08 | Category filter returns only that category | Take a category id from the category list then filter the product list by it | Every product returned belongs to that category | The brief and API documentation | API | Yes (4th) |
