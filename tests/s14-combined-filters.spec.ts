@@ -31,12 +31,28 @@ test('S14: Search with category and price range in the UI', async ({ page, reque
 
   const catalogue = new CataloguePage(page);
   await catalogue.goto();
+
   await catalogue.searchFor(searchTerm);
+  await expect
+    .poll(async () => (await catalogue.getVisibleProducts()).length, { timeout: 10000 })
+    .toBeGreaterThan(0);
+
   await catalogue.selectCategory(categoryName);
+  const categoryCheckbox = page.getByLabel(categoryName, { exact: false }).first();
+  await expect(categoryCheckbox).toBeChecked();
+
   const appliedMaxPrice = await catalogue.setMaxPriceAbove(targetPrice);
+  await expect
+    .poll(async () => (await catalogue.getVisibleProducts()).length, { timeout: 10000 })
+    .toBeGreaterThan(0);
 
   const visibleProducts = await catalogue.getVisibleProducts();
   expect(visibleProducts.length).toBeGreaterThan(0);
+
+  const hasMatchingSampleName = visibleProducts.some((product) =>
+    product.name.toLowerCase().includes(sample!.name!.trim().toLowerCase())
+  );
+  expect(hasMatchingSampleName).toBeTruthy();
 
   for (const product of visibleProducts) {
     expect(product.name.toLowerCase()).toContain(searchTerm.toLowerCase());

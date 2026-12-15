@@ -2,18 +2,29 @@ import { test, expect } from '@playwright/test';
 
 const API_BASE = process.env.API_BASE_URL || 'https://api.practicesoftwaretesting.com';
 
+type CategoryNode = {
+  id?: string;
+  slug?: string;
+  name?: string;
+  sub_categories?: CategoryNode[];
+};
+
+type ProductRecord = {
+  id?: string | number;
+  category?: { id?: string; slug?: string };
+  category_id?: string;
+};
+
 test('S08: Category filter returns only that category', async ({ request }) => {
-  // 1. Fetch live categories so no category ID or count is hard-coded
   const categoriesResponse = await request.get(`${API_BASE}/categories`);
   expect(categoriesResponse.status()).toBe(200);
 
   const categoriesBody = await categoriesResponse.json();
-  const categories = Array.isArray(categoriesBody)
+  const categories: CategoryNode[] = Array.isArray(categoriesBody)
     ? categoriesBody
     : categoriesBody.data ?? [];
 
-  // Flatten nested sub-categories if the API returns parent categories with sub_categories
-  const flatCategories: Array<{ id?: string; slug?: string; name?: string }> = [];
+  const flatCategories: CategoryNode[] = [];
   for (const cat of categories) {
     flatCategories.push(cat);
     if (Array.isArray(cat.sub_categories)) {
@@ -21,28 +32,35 @@ test('S08: Category filter returns only that category', async ({ request }) => {
     }
   }
 
-  const targetCategory = flatCategories.find((c) => Boolean(c.id));
-  expect(targetCategory?.id).toBeTruthy();
+  let selectedCategoryId: string | undefined;
+  let filteredProducts: ProductRecord[] = [];
 
-  // 2. Query products filtered by the live category ID
-  const filteredResponse = await request.get(`${API_BASE}/products`, {
-    params: { by_category: targetCategory!.id! },
-  });
-  expect(filteredResponse.status()).toBe(200);
+  for (const cat of flatCategories) {
+    if (!cat.id) {
+      continue;
+    }
+    const filteredResponse = await request.get(`${API_BASE}/products`, {
+      params: { by_category: cat.id },
+    });
+    expect(filteredResponse.status()).toBe(200);
 
-  const filteredBody = await filteredResponse.json();
-  const products = Array.isArray(filteredBody)
-    ? filteredBody
-    : filteredBody.data ?? [];
+    const filteredBody = await filteredResponse.json();
+    const candidateProducts: ProductRecord[] = Array.isArray(filteredBody)
+      ? filteredBody
+      : filteredBody.data ?? [];
 
-  expect(Array.isArray(products)).toBeTruthy();
+    if (candidateProducts.length > 0) {
+      selectedCategoryId = cat.id;
+      filteredProducts = candidateProducts;
+      break;
+    }
+  }
 
-  // 3. Verify every returned product matches the selected category
-  for (const product of products) {
+  expect(selectedCategoryId).toBeTruthy();
+  expect(filteredProducts.length).toBeGreaterThan(0);
+
+  for (const product of filteredProducts) {
     const productCategoryId = product.category?.id ?? product.category_id;
-    const productCategorySlug = product.category?.slug;
-    const matchesId = targetCategory!.id ? productCategoryId === targetCategory!.id : false;
-    const matchesSlug = targetCategory!.slug ? productCategorySlug === targetCategory!.slug : false;
-    expect(matchesId || matchesSlug).toBeTruthy();
+    expect(productCategoryId).toBe(selectedCategoryId);
   }
 });
